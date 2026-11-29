@@ -1,0 +1,9 @@
+# never commit local config, credentials or logs
+config
+credentials
+keepalive.log*
+launchd.err.log
+last-login-response.html
+.lock
+.DS_Store
+OLD-README.md

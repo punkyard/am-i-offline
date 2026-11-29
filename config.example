@@ -1,0 +1,21 @@
+# am-i-offline configuration — copy to "config" next to am-i-offline.sh and edit.
+# Environment variables take precedence over this file.
+
+# REQUIRED: address of the captive-portal login page (copy it from your
+# browser's address bar when the portal pops up). Example:
+# PORTAL_URL="https://portal.example.edu:8003/index.php?zone=guest"
+: "${PORTAL_URL:=}"
+
+# macOS Keychain service name used to store username/password.
+: "${KEYCHAIN_SERVICE:=am-i-offline}"
+
+# Optional overrides — the login form is auto-parsed by default; set these
+# only if auto-detection picks the wrong fields:
+# : "${LOGIN_ACTION:=}"    # form action URL, if not the one in the page
+# : "${METHOD:=POST}"      # POST or GET
+# : "${USER_FIELD:=}"      # name of the username input
+# : "${PASS_FIELD:=}"      # name of the password input
+# : "${EXTRA_DATA:=}"      # extra fields, e.g. "domain=campus token=abc"
+
+# Probe endpoints used to detect real internet (url|expected body, or HTTP204):
+# : "${CHECK_SPECS:=http://captive.apple.com/hotspot-detect.txt|Success http://www.gstatic.com/generate_204|HTTP204}"

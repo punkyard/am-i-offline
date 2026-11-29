@@ -1,0 +1,7 @@
+[Unit]
+Description=Campus captive portal keepalive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/am-i-offline/portal-keepalive.sh
