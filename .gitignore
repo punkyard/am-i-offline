@@ -7,3 +7,6 @@ last-login-response.html
 .lock
 .DS_Store
 OLD-README.md
+# windows install artifacts
+config.ps1
+credentials.xml

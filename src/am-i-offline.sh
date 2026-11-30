@@ -16,6 +16,7 @@
 set -u
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$HOME/.config/am-i-offline" 2>/dev/null || true   # pin cwd to the install dir when installed there
 
 # ---- configuration: environment first, then ./config, then ./credentials ----
 PORTAL_URL="${PORTAL_URL:-}"

@@ -4,7 +4,8 @@ Keepalive daemon for **captive portals** (campus/hotel Wi-Fi): every 60 s it
 checks you're really online; if the portal session expired, it re-submits the
 login form with your stored credentials. No more manual logins every 4–6 h.
 
-Pure bash + curl, no dependencies. Works with any plain-HTML-form portal
+Pure bash + curl, no dependencies. Works on macOS, Linux **and Windows**
+(PowerShell port in `windows/`). Any plain-HTML-form portal works
 (pfSense/OPNsense, MikroTik, FortiGate, ClearPass, Cisco WLC…). Not for
 JS-only logins, SSO, CAPTCHA or 2FA.
 
@@ -70,12 +71,13 @@ Troubleshooting: `no credentials found` → re-run `setup-credentials.sh`;
 ## Layout
 
 ```
-├── install.sh                  one-command installer
-├── src/am-i-offline.sh         the keepalive script
+├── install.sh                  one-command installer (macOS/Linux)
+├── src/am-i-offline.sh         the keepalive script (bash)
 ├── src/setup-credentials.sh    credential storage (chmod 600 file; Keychain copy on macOS)
 ├── config/config.example       configuration template
 ├── launchd/com.am-i-offline.plist   macOS agent template (@INSTALL_DIR@ placeholder)
-└── systemd/am-i-offline.*      Linux user service + timer
+├── systemd/am-i-offline.*      Linux user service + timer
+└── windows/                    PowerShell port + Task Scheduler install (windows/README.md)
 ```
 
 MIT licensed. Never commit `config`, `credentials` or `keepalive.log*`
