@@ -13,9 +13,10 @@ JS-only logins, SSO, CAPTCHA or 2FA.
 
 ```sh
 git clone https://github.com/punkyard/am-i-offline.git && cd am-i-offline
-./install.sh                                   # macOS: launchd · Linux: systemd timer
-$EDITOR ~/.config/am-i-offline/config          # set PORTAL_URL (portal login page address)
-DRY_RUN=1 ~/.config/am-i-offline/am-i-offline.sh   # verify form parsing (password masked)
+./install.sh                                       # macOS: launchd · Linux: systemd timer
+cd ~/.config/am-i-offline                          # the installed copy lives here
+$EDITOR config                                     # set PORTAL_URL (portal login page address)
+DRY_RUN=1 am-i-offline.sh                           # verify form parsing (password masked)
 ```
 
 `install.sh` copies the scripts to `~/.config/am-i-offline/`, runs
@@ -36,6 +37,18 @@ it launches the one-time setup prompt for you automatically.
 4. Refuses to submit any form without a password field — it can never log you
    *out* by accident (e.g. pfSense's "Disconnect" page).
 
+## Windows
+
+PowerShell port in [`windows/`](windows/README.md) — same behavior, installed
+to `%USERPROFILE%\.config\am-i-offline\`, scheduled with Task Scheduler
+every minute. Quick version:
+
+```powershell
+./windows/setup-credentials.ps1                      # once: DPAPI-encrypted credentials.xml
+copy windows/config.example.ps1 ~\.config\am-i-offline\config.ps1   # set $PORTAL_URL
+schtasks /create /tn "am-i-offline" /sc minute /mo 1 /f /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File %USERPROFILE%\.config\am-i-offline\am-i-offline.ps1"
+```
+
 ## Change the check interval (default: every 60 s)
 
 - **macOS**: edit `StartInterval` (seconds) in `launchd/com.am-i-offline.plist`,
@@ -44,6 +57,8 @@ it launches the one-time setup prompt for you automatically.
   (after `install.sh`, the installed copy is `~/Library/LaunchAgents/com.am-i-offline.plist`).
 - **Linux**: edit `OnUnitActiveSec` / `OnBootSec` in `systemd/am-i-offline.timer`, then
   `systemctl --user daemon-reload && systemctl --user restart am-i-offline.timer`
+- **Windows**: re-create the task with a different `/mo` (minutes), e.g.
+  `schtasks /create /tn "am-i-offline" /sc minute /mo 5 /f /tr "..."`
 
 ## Everyday commands
 
