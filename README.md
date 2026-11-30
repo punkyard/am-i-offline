@@ -35,6 +35,15 @@ it launches the one-time setup prompt for you automatically.
 4. Refuses to submit any form without a password field — it can never log you
    *out* by accident (e.g. pfSense's "Disconnect" page).
 
+## Change the check interval (default: every 60 s)
+
+- **macOS**: edit `StartInterval` (seconds) in `launchd/com.am-i-offline.plist`,
+  then re-register:
+  `launchctl bootout gui/$(id -u)/com.am-i-offline; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.am-i-offline.plist`
+  (after `install.sh`, the installed copy is `~/Library/LaunchAgents/com.am-i-offline.plist`).
+- **Linux**: edit `OnUnitActiveSec` / `OnBootSec` in `systemd/am-i-offline.timer`, then
+  `systemctl --user daemon-reload && systemctl --user restart am-i-offline.timer`
+
 ## Everyday commands
 
 ```sh
