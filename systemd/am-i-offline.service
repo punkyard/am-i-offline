@@ -4,4 +4,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/.config/am-i-offline/portal-keepalive.sh
+ExecStart=%h/.config/am-i-offline/am-i-offline.sh

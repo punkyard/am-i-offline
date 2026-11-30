@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# portal-keepalive.sh — keep a campus captive-portal session alive.
+# am-i-offline.sh — keep a campus captive-portal session alive.
 #
 # Each run (triggered once a minute by launchd on macOS, systemd/cron on Linux):
 #   1. Probe real internet reachability via captive-portal detection endpoints.
@@ -211,8 +211,16 @@ main() {
   fi
   log "no internet detected (captive portal) — logging in at $PORTAL_URL ..."
   resolve_credentials
+  # First interactive run with no credentials: offer the one-time setup inline
+  # (under launchd/systemd stdin is not a tty, so we just log the error there).
+  if { [ -z "$PORTAL_USER" ] || [ -z "$PORTAL_PASS" ]; } && [ -t 0 ] && [ -f "$DIR/setup-credentials.sh" ]; then
+    log "no credentials yet — running one-time setup (setup-credentials.sh) ..."
+    "$DIR/setup-credentials.sh"
+    [ -f "$DIR/credentials" ] && . "$DIR/credentials"
+    resolve_credentials
+  fi
   if [ -z "$PORTAL_USER" ] || [ -z "$PORTAL_PASS" ]; then
-    log "ERROR: no credentials found — run setup-credentials.sh once."
+    log "ERROR: no credentials found (checked $DIR/credentials and Keychain '$KEYCHAIN_SERVICE') — run setup-credentials.sh once."
     return 1
   fi
   if [ "$DRY_RUN" = "1" ]; then

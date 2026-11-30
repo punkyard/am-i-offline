@@ -1,87 +1,73 @@
 # am-i-offline
 
-A tiny keepalive daemon that keeps you logged in to a **captive portal**
-(campus / hotel / conference Wi-Fi) so you never have to re-enter your
-credentials every few hours.
+Keepalive daemon for **captive portals** (campus/hotel Wi-Fi): every 60 s it
+checks you're really online; if the portal session expired, it re-submits the
+login form with your stored credentials. No more manual logins every 4–6 h.
 
-Every 60 seconds it asks: *am I offline?* — by requiring known probe
-endpoints (`captive.apple.com` → "Success", `gstatic` → HTTP 204, …) to
-answer with their exact expected body, which a captive portal cannot fake.
-When the session has expired, it fetches the portal's login page, parses the
-`<form>` (action, hidden fields, username/password inputs, submit button),
-and re-submits it with your stored credentials.
+Pure bash + curl, no dependencies. Works with any plain-HTML-form portal
+(pfSense/OPNsense, MikroTik, FortiGate, ClearPass, Cisco WLC…). Not for
+JS-only logins, SSO, CAPTCHA or 2FA.
 
-Works with any portal that uses a plain HTML login form (pfSense/OPNsense,
-MikroTik hotspot, FortiGate, Aruba ClearPass, Cisco WLC, …). Not for
-JS-only login apps, SSO redirects, CAPTCHA or 2FA.
-
-Pure bash 3.2 + curl. No dependencies.
-
-## Install — macOS (launchd, every 60 s)
+## Quick install
 
 ```sh
-INSTALL_DIR="$HOME/.config/am-i-offline"
-mkdir -p "$INSTALL_DIR" ~/Library/LaunchAgents
-cp am-i-offline.sh setup-credentials.sh config.example "$INSTALL_DIR/"
-cp "$INSTALL_DIR/config.example" "$INSTALL_DIR/config"   # then edit config: set PORTAL_URL
-chmod 600 "$INSTALL_DIR/config"
-chmod +x "$INSTALL_DIR"/*.sh
-
-"$INSTALL_DIR/setup-credentials.sh"     # stores username/password in the Keychain
-
-# dry-run once to verify the login form is parsed (password masked, nothing sent):
-DRY_RUN=1 "$INSTALL_DIR/am-i-offline.sh"
-
-# install the launchd agent (paths inside the plist use @INSTALL_DIR@):
-sed "s|@INSTALL_DIR@|$INSTALL_DIR|g" com.portal-keepalive.plist > ~/Library/LaunchAgents/com.am-i-offline.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.am-i-offline.plist
+git clone https://github.com/punkyard/am-i-offline.git && cd am-i-offline
+./install.sh                                   # macOS: launchd · Linux: systemd timer
+$EDITOR ~/.config/am-i-offline/config          # set PORTAL_URL (portal login page address)
+DRY_RUN=1 ~/.config/am-i-offline/am-i-offline.sh   # verify form parsing (password masked)
 ```
 
-Watch the log: `tail -f "$INSTALL_DIR/keepalive.log"` (rotates at 1 MB, keeps `.1`–`.3`).
-Stop: `launchctl bootout gui/$(id -u)/com.am-i-offline`
+`install.sh` copies the scripts to `~/.config/am-i-offline/`, runs
+`setup-credentials.sh` (writes `credentials`, chmod 600 — never in git), and
+registers the agent. Manual steps for macOS/Linux are in `launchd/` and
+`systemd/`.
 
-## Install — Linux (systemd user timer, every 60 s)
+Tip: if you run `am-i-offline.sh` interactively and no credentials exist yet,
+it launches the one-time setup prompt for you automatically.
+
+## How it works
+
+1. Probes `captive.apple.com` → "Success", `gstatic` → HTTP 204, … — a captive
+   portal cannot fake these, so "offline" is detected reliably.
+2. Fetches the portal page and parses the `<form>`: action, hidden tokens,
+   username/password inputs, submit button.
+3. POSTs it with your credentials; retries once; verifies you're back online.
+4. Refuses to submit any form without a password field — it can never log you
+   *out* by accident (e.g. pfSense's "Disconnect" page).
+
+## Everyday commands
 
 ```sh
-INSTALL_DIR="$HOME/.config/am-i-offline"
-mkdir -p "$INSTALL_DIR" ~/.config/systemd/user
-cp am-i-offline.sh setup-credentials.sh config.example "$INSTALL_DIR/"
-cp "$INSTALL_DIR/config.example" "$INSTALL_DIR/config"   # edit: set PORTAL_URL
-chmod 600 "$INSTALL_DIR/config"
-chmod +x "$INSTALL_DIR"/*.sh
-"$INSTALL_DIR/setup-credentials.sh"     # writes ./credentials (chmod 600) instead of Keychain
-cp systemd/am-i-offline.service systemd/am-i-offline.timer ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now am-i-offline.timer
+tail -f ~/.config/am-i-offline/keepalive.log                 # watch (rotates at 1 MB)
+~/.config/am-i-offline/am-i-offline.sh                       # run once manually
+launchctl bootout gui/$(id -u)/com.am-i-offline              # stop (macOS)
+systemctl --user stop am-i-offline.timer                     # stop (Linux)
 ```
 
-Or cron: `* * * * * /home/YOU/.config/am-i-offline/am-i-offline.sh >> /home/YOU/.config/am-i-offline/keepalive.log 2>&1`
-
-## Configuration (`config`)
+## Config (`~/.config/am-i-offline/config`, see `config/config.example`)
 
 | Variable | Meaning |
 |---|---|
-| `PORTAL_URL` | **Required.** Login-page address (from the browser when the portal pops up). |
-| `KEYCHAIN_SERVICE` | Keychain service name (macOS). Default `am-i-offline`. |
-| `LOGIN_ACTION` / `METHOD` | Override form action / GET instead of POST. |
-| `USER_FIELD` / `PASS_FIELD` | Override detected username/password input names. |
+| `PORTAL_URL` | **Required.** Portal login-page URL. |
+| `USER_FIELD` / `PASS_FIELD` / `LOGIN_ACTION` / `METHOD` | Overrides if auto-parsing picks wrong fields. |
 | `EXTRA_DATA` | Extra form fields, e.g. `"domain=campus token=abc"`. |
-| `CHECK_SPECS` | Probe endpoints, `url\|expected body` pairs (`HTTP204` for status-only). |
-| `DRY_RUN=1` | Print the parsed form (password masked) without submitting. |
+| `CHECK_SPECS` | Custom probe list (`url\|expected body`, `HTTP204` for status-only). |
+| `DRY_RUN=1` | Print the parsed form (password masked), submit nothing. |
 
-## Safety properties
+Troubleshooting: `no credentials found` → re-run `setup-credentials.sh`;
+`Invalid login` → password changed, re-run it, or portal form changed →
+`DRY_RUN` + field overrides above.
 
-- Only submits a form that actually contains a password field — while your
-  session is alive (portal shows a "Disconnect" page) it refuses to submit,
-  so it can never log you out by accident.
-- Credentials live in the macOS Keychain (or `credentials`, chmod 600, on
-  Linux) — never in the repo, never in the logs.
-- Single-instance lock; logs rotate at 1 MB.
+## Layout
 
-## Files
+```
+├── install.sh                  one-command installer
+├── src/am-i-offline.sh         the keepalive script
+├── src/setup-credentials.sh    credential storage (chmod 600 file; Keychain copy on macOS)
+├── config/config.example       configuration template
+├── launchd/com.am-i-offline.plist   macOS agent template (@INSTALL_DIR@ placeholder)
+└── systemd/am-i-offline.*      Linux user service + timer
+```
 
-- `am-i-offline.sh` — the keepalive script (rename of the original `portal-keepalive.sh`)
-- `setup-credentials.sh` — one-time credential storage
-- `config.example` — configuration template
-- `com.portal-keepalive.plist` — launchd agent template (`@INSTALL_DIR@` placeholder)
-- `systemd/` — systemd user service + timer for Linux
+MIT licensed. Never commit `config`, `credentials` or `keepalive.log*`
+(all gitignored) — rotate any secret that ever lands in a commit.
