@@ -12,11 +12,8 @@ JS-only logins, SSO, CAPTCHA or 2FA.
 ## Quick install
 
 ```sh
-cd ~
-mkdir -p .config/am-i-offline
-cd .config/am-i-offline
-git clone https://github.com/punkyard/am-i-offline.git
-cd am-i-offline
+cd ~ && mkdir .config/am-i-offline -p
+cd am-i-offline && git clone https://github.com/punkyard/am-i-offline.git
 ./install.sh                                       # macOS: launchd · Linux: systemd timer
 cd ~/.config/am-i-offline                          # the installed copy lives here
 $EDITOR config                                     # set PORTAL_URL (portal login page address)
@@ -43,14 +40,11 @@ it launches the one-time setup prompt for you automatically.
 
 ## Windows
 
-PowerShell port in [`windows/`](windows/README.md) — same behavior, installed
-to `%USERPROFILE%\.config\am-i-offline\`, scheduled with Task Scheduler
-every minute. Quick version:
+PowerShell port in [`windows/`](windows/README.md) — one command from the
+cloned repo does everything (install dir, config, credentials, task, dry-run):
 
 ```powershell
-./windows/setup-credentials.ps1                      # once: DPAPI-encrypted credentials.xml
-copy windows/config.example.ps1 ~\.config\am-i-offline\config.ps1   # set $PORTAL_URL
-schtasks /create /tn "am-i-offline" /sc minute /mo 1 /f /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File %USERPROFILE%\.config\am-i-offline\am-i-offline.ps1"
+powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal.example.edu:8003/"
 ```
 
 ## Change the check interval (default: every 60 s)

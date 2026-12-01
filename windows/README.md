@@ -10,28 +10,25 @@ field, so it can never log you *out* by accident.
 Requires Windows PowerShell 5.1+ (inbox on Windows 10/11). No other
 dependencies — `Invoke-WebRequest` replaces curl.
 
-## Install
+## Install (one command)
 
-Run from a PowerShell prompt (not necessarily admin):
+From the cloned repo root, in any PowerShell prompt:
 
 ```powershell
-# 1. copy the folder to the install location
-New-Item -ItemType Directory -Force "$HOME\.config\am-i-offline" | Out-Null
-Copy-Item "$PWD\am-i-offline.ps1", "$PWD\setup-credentials.ps1", "$PWD\config.example.ps1" "$HOME\.config\am-i-offline\"
-
-# 2. configure the portal URL
-Copy-Item "$HOME\.config\am-i-offline\config.example.ps1" "$HOME\.config\am-i-offline\config.ps1"
-notepad "$HOME\.config\am-i-offline\config.ps1"        # set $PORTAL_URL
-
-# 3. store credentials once — DPAPI-encrypted, ACL'd to your user only
-powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\.config\am-i-offline\setup-credentials.ps1"
-
-# 4. dry-run: shows the parsed login form (password masked), sends nothing
-powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\.config\am-i-offline\am-i-offline.ps1" -DryRun
-
-# 5. schedule every minute
-schtasks /create /tn "am-i-offline" /sc minute /mo 1 /ru "$env:USERNAME" /f /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File %USERPROFILE%\.config\am-i-offline\am-i-offline.ps1"
+powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal.example.edu:8003/"
 ```
+
+`install.ps1` then: copies `am-i-offline.ps1` to `%USERPROFILE%\.config\am-i-offline\`,
+writes `config.ps1` with your `-PortalUrl`, prompts once for credentials
+(DPAPI-encrypted `credentials.xml`, your user only), registers the
+`am-i-offline` scheduled task (every minute by default; `-IntervalMinutes 5`
+to change), and finishes with a `-DryRun` so you can see the parsed login
+form (password masked) before it ever submits.
+
+Manual equivalent (if you prefer step by step): copy `am-i-offline.ps1` +
+`config.example.ps1`→`config.ps1` into `%USERPROFILE%\.config\am-i-offline\`,
+run `setup-credentials.ps1`, then
+`schtasks /create /tn "am-i-offline" /sc minute /mo 1 /f /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File %USERPROFILE%\.config\am-i-offline\am-i-offline.ps1"`.
 
 ## Everyday commands
 
@@ -65,6 +62,7 @@ Environment variables (`PORTAL_URL`, …) take precedence over `config.ps1`.
 
 ## Files
 
+- `install.ps1` — one-command installer (run from the cloned repo)
 - `am-i-offline.ps1` — the keepalive
 - `setup-credentials.ps1` — one-time DPAPI-encrypted credential storage
 - `config.example.ps1` — configuration template
