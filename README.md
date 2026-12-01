@@ -12,7 +12,11 @@ JS-only logins, SSO, CAPTCHA or 2FA.
 ## Quick install
 
 ```sh
-git clone https://github.com/punkyard/am-i-offline.git && cd am-i-offline
+cd ~
+mkdir -p .config/am-i-offline
+cd .config/am-i-offline
+git clone https://github.com/punkyard/am-i-offline.git
+cd am-i-offline
 ./install.sh                                       # macOS: launchd · Linux: systemd timer
 cd ~/.config/am-i-offline                          # the installed copy lives here
 $EDITOR config                                     # set PORTAL_URL (portal login page address)
