@@ -142,15 +142,45 @@ function Invoke-Login {
   return $true
 }
 
+function Save-Credentials {
+  $u = Read-Host 'Portal username'
+  $s = Read-Host 'Portal password' -AsSecureString
+  $file = Join-Path $InstallDir 'credentials.xml'
+  @{ User = $u; Pass = (ConvertFrom-SecureString $s) } | Export-Clixml $file
+  $acl = Get-Acl $file
+  $rule = New-Object System.Security.AccessControl.FileSystemAccessRule([Environment]::UserName, 'FullControl', 'Allow')
+  $acl.SetAccessRuleProtection($true, $false); $acl.AddAccessRule($rule); Set-Acl $file $acl
+  Write-Log "credentials saved to $file (DPAPI-encrypted, current user only)."
+}
+
+function Initialize-Setup {
+  # first interactive run of the single file: ask 4 questions, then install
+  $url = Read-Host 'Portal login page URL'
+  $m   = Read-Host 'Check every how many minutes? [1]'
+  if (-not $m) { $m = '1' }
+  Set-Content (Join-Path $InstallDir 'config.ps1') "`$PORTAL_URL = '$url'"
+  Save-Credentials
+  $tr = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$InstallDir\am-i-offline.ps1`""
+  schtasks /create /tn 'am-i-offline' /sc minute /mo $m /ru "$env:USERNAME" /f /tr $tr | Out-Null
+  Write-Log "setup complete — task 'am-i-offline' runs every $m min. Log: $LogFile"
+}
+
 function Main {
   Initialize-LogRotation
-  if (-not $PORTAL_URL) { Write-Log "PORTAL_URL not configured yet — idling (edit $InstallDir\config.ps1)."; return }
+  if (-not $PORTAL_URL) {
+    if ([Environment]::UserInteractive) { Initialize-Setup; return }
+    Write-Log 'PORTAL_URL not configured yet — idling (run this script once in a console to set up).'
+    return
+  }
   if (Test-Online) { Write-Log 'online — nothing to do.'; return }
   Write-Log "no internet detected (captive portal) — logging in at $PORTAL_URL ..."
   $script:Creds = Resolve-Credentials
   if (-not $script:Creds) {
-    Write-Log 'ERROR: no credentials found — run setup-credentials.ps1 once (writes DPAPI-encrypted credentials.xml).'
-    return
+    if ([Environment]::UserInteractive) { Save-Credentials; $script:Creds = Resolve-Credentials }
+    if (-not $script:Creds) {
+      Write-Log 'ERROR: no credentials found — run this script once in a console to enter them.'
+      return
+    }
   }
   if (Invoke-Login) {
     Start-Sleep 2

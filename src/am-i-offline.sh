@@ -200,10 +200,86 @@ do_login() {
   return $rc
 }
 
+# ---- first-run interactive setup: asks 4 questions, installs the scheduler ----
+setup_interactive() {
+  local u p mins
+  read -r -p "Portal login page URL: " PORTAL_URL
+  read -r -p "Portal username: " u
+  read -r -s -p "Portal password: " p; echo
+  read -r -p "Check every how many minutes? [1] " mins
+  mins="${mins:-1}"
+  SETUP_MINUTES="$mins"
+  printf 'PORTAL_URL=%q\n' "$PORTAL_URL" > "$DIR/config"
+  printf 'PORTAL_USER=%q\nPORTAL_PASS=%q\n' "$u" "$p" > "$DIR/credentials"
+  chmod 600 "$DIR/config" "$DIR/credentials"
+  log "config and credentials saved (chmod 600) in $DIR"
+  if [ "${AMIGO_SKIP_INSTALL:-0}" != "1" ]; then
+    install_scheduler "$mins"
+  fi
+}
+
+install_scheduler() {
+  local mins="$1"
+  local secs=$(( mins * 60 ))
+  if command -v launchctl >/dev/null 2>&1; then
+    mkdir -p "$HOME/Library/LaunchAgents"
+    cat > "$HOME/Library/LaunchAgents/com.am-i-offline.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.am-i-offline</string>
+  <key>ProgramArguments</key><array><string>$DIR/am-i-offline.sh</string></array>
+  <key>StartInterval</key><integer>$secs</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/dev/null</string>
+  <key>StandardErrorPath</key><string>$DIR/launchd.err.log</string>
+</dict>
+</plist>
+EOF
+    launchctl bootout "gui/$(id -u)/com.am-i-offline" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.am-i-offline.plist"
+    log "launchd agent 'com.am-i-offline' installed — runs every ${mins} min."
+  elif command -v systemctl >/dev/null 2>&1; then
+    mkdir -p "$HOME/.config/systemd/user"
+    cat > "$HOME/.config/systemd/user/am-i-offline.service" <<EOF
+[Unit]
+Description=am-i-offline captive portal keepalive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$DIR/am-i-offline.sh
+EOF
+    cat > "$HOME/.config/systemd/user/am-i-offline.timer" <<EOF
+[Unit]
+Description=Run am-i-offline every ${mins} min
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=${mins}min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+EOF
+    systemctl --user daemon-reload
+    systemctl --user enable --now am-i-offline.timer
+    log "systemd user timer 'am-i-offline.timer' installed — runs every ${mins} min."
+  else
+    log "no launchd/systemd found — add to crontab: */${mins} * * * * $DIR/am-i-offline.sh >> $DIR/keepalive.log 2>&1"
+  fi
+}
+
 main() {
   rotate_log
   if [ -z "$PORTAL_URL" ]; then
-    log "PORTAL_URL not configured yet — idling (edit $DIR/config)."
+    if [ -t 0 ]; then
+      setup_interactive
+      log "setup complete — checking every ${SETUP_MINUTES:-1} min. Log: $LOG_FILE"
+      return 0
+    fi
+    log "PORTAL_URL not configured yet — idling (run this script once in a terminal to set up)."
     return 0
   fi
   if is_online; then

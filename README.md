@@ -9,24 +9,43 @@ Pure bash + curl, no dependencies. Works on macOS, Linux **and Windows**
 (pfSense/OPNsense, MikroTik, FortiGate, ClearPass, Cisco WLC…). Not for
 JS-only logins, SSO, CAPTCHA or 2FA.
 
-## Quick install
+## Quick install — one file, four questions
+
+**macOS / Linux** (needs `curl` and `bash`; on a fresh Ubuntu: `sudo apt install curl`):
 
 ```sh
-cd ~ && mkdir .config/am-i-offline -p
-cd am-i-offline && git clone https://github.com/punkyard/am-i-offline.git
-./install.sh                                       # macOS: launchd · Linux: systemd timer
-cd ~/.config/am-i-offline                          # the installed copy lives here
-$EDITOR config                                     # set PORTAL_URL (portal login page address)
-DRY_RUN=1 am-i-offline.sh                           # verify form parsing (password masked)
+curl -LO https://raw.githubusercontent.com/punkyard/am-i-offline/main/src/am-i-offline.sh
+chmod +x am-i-offline.sh
+./am-i-offline.sh
 ```
 
-`install.sh` copies the scripts to `~/.config/am-i-offline/`, runs
-`setup-credentials.sh` (writes `credentials`, chmod 600 — never in git), and
-registers the agent. Manual steps for macOS/Linux are in `launchd/` and
-`systemd/`.
+It asks for **portal URL → username → password → minutes between checks**,
+saves them (`config` + `credentials`, chmod 600, next to the script), installs
+itself as a launchd agent (macOS) or systemd user timer (Linux), and exits.
+Done — don't rename the file afterwards, the scheduler points at its path.
 
-Tip: if you run `am-i-offline.sh` interactively and no credentials exist yet,
-it launches the one-time setup prompt for you automatically.
+**Windows:**
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/punkyard/am-i-offline/main/windows/am-i-offline.ps1 -OutFile am-i-offline.ps1
+powershell -ExecutionPolicy Bypass -File am-i-offline.ps1
+```
+
+Same four questions → writes `config.ps1` + DPAPI-encrypted `credentials.xml`,
+registers the Task Scheduler job, exits. Done.
+
+## Install from source (the full repo)
+
+```sh
+cd ~ && mkdir -p .config/am-i-offline && cd .config/am-i-offline
+git clone https://github.com/punkyard/am-i-offline.git && cd am-i-offline
+./install.sh                                       # copies to ~/.config/am-i-offline, registers launchd/systemd
+cd ~/.config/am-i-offline && nano config           # set PORTAL_URL if you didn't use the quick start
+DRY_RUN=1 ./am-i-offline.sh                         # verify form parsing (password masked)
+```
+
+Manual steps for macOS/Linux are in `launchd/` and `systemd/`; Windows details
+in [`windows/`](windows/README.md).
 
 ## How it works
 
@@ -40,8 +59,8 @@ it launches the one-time setup prompt for you automatically.
 
 ## Windows
 
-PowerShell port in [`windows/`](windows/README.md) — one command from the
-cloned repo does everything (install dir, config, credentials, task, dry-run):
+See the single-file quick start above (`windows/am-i-offline.ps1` asks the four
+questions and installs itself). From the cloned repo, the equivalent one-liner is:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal.example.edu:8003/"
