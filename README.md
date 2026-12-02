@@ -14,25 +14,29 @@ JS-only logins, SSO, CAPTCHA or 2FA.
 **macOS / Linux** (needs `curl` and `bash`; on a fresh Ubuntu: `sudo apt install curl`):
 
 ```sh
+cd ~ && mkdir -p .config/am-i-offline && cd .config/am-i-offline
 curl -LO https://raw.githubusercontent.com/punkyard/am-i-offline/main/src/am-i-offline.sh
 chmod +x am-i-offline.sh
 ./am-i-offline.sh
 ```
 
 It asks for **portal URL → username → password → minutes between checks**,
-saves them (`config` + `credentials`, chmod 600, next to the script), installs
-itself as a launchd agent (macOS) or systemd user timer (Linux), and exits.
-Done — don't rename the file afterwards, the scheduler points at its path.
+saves them right here in `~/.config/am-i-offline` (`config` + `credentials`,
+chmod 600), installs itself as a launchd agent (macOS) or systemd user timer
+(Linux), and exits. Done — don't move/rename the file afterwards, the
+scheduler points at its path.
 
 **Windows:**
 
 ```powershell
+New-Item -ItemType Directory -Force "$HOME\.config\am-i-offline" | Out-Null; cd "$HOME\.config\am-i-offline"
 Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/punkyard/am-i-offline/main/windows/am-i-offline.ps1 -OutFile am-i-offline.ps1
 powershell -ExecutionPolicy Bypass -File am-i-offline.ps1
 ```
 
-Same four questions → writes `config.ps1` + DPAPI-encrypted `credentials.xml`,
-registers the Task Scheduler job, exits. Done.
+Same four questions → saves `config.ps1` + DPAPI-encrypted `credentials.xml`
+right there in `%USERPROFILE%\.config\am-i-offline`, registers the Task
+Scheduler job, exits. Done.
 
 ## Install from source (the full repo)
 
