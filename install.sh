@@ -5,7 +5,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="$HOME/.config/am-i-offline"
 
 mkdir -p "$INSTALL_DIR"
-cp "$DIR/src/am-i-offline.sh" "$DIR/src/setup-credentials.sh" "$INSTALL_DIR/"
+cp "$DIR/linux-macos/am-i-offline.sh" "$DIR/linux-macos/setup-credentials.sh" "$INSTALL_DIR/"
 [ -f "$INSTALL_DIR/config" ] || cp "$DIR/config/config.example" "$INSTALL_DIR/config"
 chmod 600 "$INSTALL_DIR/config"
 chmod +x "$INSTALL_DIR"/*.sh

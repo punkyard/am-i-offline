@@ -1,5 +1,5 @@
 # am-i-offline.ps1 — captive-portal keepalive for Windows (PowerShell 5.1+).
-# Same logic as src/am-i-offline.sh: probe real internet; if the portal session
+# Same logic as linux-macos/am-i-offline.sh: probe real internet; if the portal session
 # expired, fetch the login page, parse the <form>, re-submit credentials.
 #
 # Usage:

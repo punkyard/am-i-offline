@@ -15,7 +15,7 @@ JS-only logins, SSO, CAPTCHA or 2FA.
 
 ```sh
 cd ~ && mkdir -p .config/am-i-offline && cd .config/am-i-offline
-curl -LO https://raw.githubusercontent.com/punkyard/am-i-offline/main/src/am-i-offline.sh
+curl -LO https://raw.githubusercontent.com/punkyard/am-i-offline/main/linux-macos/am-i-offline.sh
 chmod +x am-i-offline.sh
 ./am-i-offline.sh
 ```
@@ -108,8 +108,8 @@ Troubleshooting: `no credentials found` → re-run `setup-credentials.sh`;
 
 ```
 ├── install.sh                  one-command installer (macOS/Linux)
-├── src/am-i-offline.sh         the keepalive script (bash)
-├── src/setup-credentials.sh    credential storage (chmod 600 file; Keychain copy on macOS)
+├── linux-macos/                bash version: am-i-offline.sh + setup-credentials.sh
+│                               (single-file quick start downloads linux-macos/am-i-offline.sh)
 ├── config/config.example       configuration template
 ├── launchd/com.am-i-offline.plist   macOS agent template (@INSTALL_DIR@ placeholder)
 ├── systemd/am-i-offline.*      Linux user service + timer
