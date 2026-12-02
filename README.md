@@ -36,7 +36,9 @@ powershell -ExecutionPolicy Bypass -File am-i-offline.ps1
 
 Same four questions → saves `config.ps1` + DPAPI-encrypted `credentials.xml`
 right there in `%USERPROFILE%\.config\am-i-offline`, registers the Task
-Scheduler job, exits. Done.
+Scheduler job, exits. Done. (From the cloned repo instead:
+`powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal..."`;
+more in [`windows/`](windows/README.md).)
 
 ## Install from source (the full repo)
 
@@ -60,15 +62,6 @@ in [`windows/`](windows/README.md).
 3. POSTs it with your credentials; retries once; verifies you're back online.
 4. Refuses to submit any form without a password field — it can never log you
    *out* by accident (e.g. pfSense's "Disconnect" page).
-
-## Windows
-
-See the single-file quick start above (`windows/am-i-offline.ps1` asks the four
-questions and installs itself). From the cloned repo, the equivalent one-liner is:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal.example.edu:8003/"
-```
 
 ## Change the check interval (default: every 60 s)
 
