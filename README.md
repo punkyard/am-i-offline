@@ -1,17 +1,13 @@
 # am-i-offline
 
-Keepalive daemon for **captive portals** (campus/hotel Wi-Fi): every 60 s it
-checks you're really online; if the portal session expired, it re-submits the
-login form with your stored credentials. No more manual logins every 4–6 h.
+Keepalive daemon for **captive portals** (campus/hotel Wi-Fi): every 60 seconds it checks you're really online; if the portal session expired, it re-submits the login form with your stored credentials. No more manual logins every second hour.
 
-Pure bash + curl, no dependencies. Works on macOS, Linux **and Windows**
-(PowerShell port in `windows/`). Any plain-HTML-form portal works
-(pfSense/OPNsense, MikroTik, FortiGate, ClearPass, Cisco WLC…). Not for
-JS-only logins, SSO, CAPTCHA or 2FA.
+Pure bash + curl, no dependencies. Works on macOS, Linux **and Windows** (PowerShell port in `windows/`). Any plain-HTML-form portal works (pfSense/OPNsense, MikroTik, FortiGate, ClearPass, Cisco WLC…). 
+Not for JS-only logins, SSO, CAPTCHA or 2FA.
 
 ## Quick install — one file, four questions
 
-**macOS / Linux** (needs `curl` and `bash`; on a fresh Ubuntu: `sudo apt install curl`):
+### **macOS / Linux** (needs `curl` and `bash`; on a fresh Ubuntu: `sudo apt install curl`):
 
 ```sh
 cd ~ && mkdir -p .config/am-i-offline && cd .config/am-i-offline
@@ -20,13 +16,9 @@ chmod +x am-i-offline.sh
 ./am-i-offline.sh
 ```
 
-It asks for **portal URL → username → password → minutes between checks**,
-saves them right here in `~/.config/am-i-offline` (`config` + `credentials`,
-chmod 600), installs itself as a launchd agent (macOS) or systemd user timer
-(Linux), and exits. Done — don't move/rename the file afterwards, the
-scheduler points at its path.
+It asks for **portal URL → username → password → minutes between checks**, saves them right here in `~/.config/am-i-offline` (`config` + `credentials`, chmod 600), installs itself as a launchd agent (macOS) or systemd user timer (Linux), and exits. Done — don't move/rename the file afterwards, the scheduler points at its path.
 
-**Windows:**
+### **Windows:**
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.config\am-i-offline" | Out-Null; cd "$HOME\.config\am-i-offline"
@@ -34,9 +26,7 @@ Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/punkyard/am
 powershell -ExecutionPolicy Bypass -File am-i-offline.ps1
 ```
 
-Same four questions → saves `config.ps1` + DPAPI-encrypted `credentials.xml`
-right there in `%USERPROFILE%\.config\am-i-offline`, registers the Task
-Scheduler job, exits. Done. (From the cloned repo instead:
+Same four questions → saves `config.ps1` + DPAPI-encrypted `credentials.xml` right there in `%USERPROFILE%\.config\am-i-offline`, registers the Task Scheduler job, exits. Done. (From the cloned repo instead:
 `powershell -ExecutionPolicy Bypass -File windows\install.ps1 -PortalUrl "https://portal..."`;
 more in [`windows/`](windows/README.md).)
 
@@ -50,26 +40,21 @@ cd ~/.config/am-i-offline && nano config           # set PORTAL_URL if you didn'
 DRY_RUN=1 ./am-i-offline.sh                         # verify form parsing (password masked)
 ```
 
-Manual steps for macOS/Linux are in `launchd/` and `systemd/`; Windows details
-in [`windows/`](windows/README.md).
+Manual steps for macOS/Linux are in `launchd/` and `systemd/`; Windows details in [`windows/`](windows/README.md).
 
 ## How it works
 
-1. Probes `captive.apple.com` → "Success", `gstatic` → HTTP 204, … — a captive
-   portal cannot fake these, so "offline" is detected reliably.
-2. Fetches the portal page and parses the `<form>`: action, hidden tokens,
-   username/password inputs, submit button.
+1. Probes `captive.apple.com` → "Success", `gstatic` → HTTP 204, … — a captive portal cannot fake these, so "offline" is detected reliably.
+2. Fetches the portal page and parses the `<form>`: action, hidden tokens, username/password inputs, submit button.
 3. POSTs it with your credentials; retries once; verifies you're back online.
-4. Refuses to submit any form without a password field — it can never log you
-   *out* by accident (e.g. pfSense's "Disconnect" page).
+4. Refuses to submit any form without a password field — it can never log you *out* by accident (e.g. pfSense's "Disconnect" page).
 
-## Change the check interval (default: every 60 s)
+## Change the check interval (default: every 60 seconds)
 
-- **macOS**: edit `StartInterval` (seconds) in `launchd/com.am-i-offline.plist`,
-  then re-register:
+- **macOS**: edit `StartInterval` (seconds) in `launchd/com.am-i-offline.plist`, then re-register:
   `launchctl bootout gui/$(id -u)/com.am-i-offline; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.am-i-offline.plist`
   (after `install.sh`, the installed copy is `~/Library/LaunchAgents/com.am-i-offline.plist`).
-- **Linux**: edit `OnUnitActiveSec` / `OnBootSec` in `systemd/am-i-offline.timer`, then
+- **Linux**: edit `OnUnitActiveSec` / `OnBootSec` in `systemd/am-i-offline.timer`, then 
   `systemctl --user daemon-reload && systemctl --user restart am-i-offline.timer`
 - **Windows**: re-create the task with a different `/mo` (minutes), e.g.
   `schtasks /create /tn "am-i-offline" /sc minute /mo 5 /f /tr "..."`
@@ -100,14 +85,19 @@ Troubleshooting: `no credentials found` → re-run `setup-credentials.sh`;
 ## Layout
 
 ```
-├── install.sh                  one-command installer (macOS/Linux)
-├── linux-macos/                bash version: am-i-offline.sh + setup-credentials.sh
-│                               (single-file quick start downloads linux-macos/am-i-offline.sh)
-├── config/config.example       configuration template
+├── install.sh                    one-command installer (macOS/Linux)
+├── linux-macos/                  bash version: am-i-offline.sh + setup-credentials.sh
+│                                 (single-file quick start downloads linux-macos/am-i-offline.sh)
+├── config/config.example         configuration template
 ├── launchd/com.am-i-offline.plist   macOS agent template (@INSTALL_DIR@ placeholder)
-├── systemd/am-i-offline.*      Linux user service + timer
-└── windows/                    PowerShell port + Task Scheduler install (windows/README.md)
+├── systemd/am-i-offline.*        Linux user service + timer
+└── windows/                      PowerShell port + Task Scheduler install (windows/README.md)
 ```
 
-MIT licensed. Never commit `config`, `credentials` or `keepalive.log*`
-(all gitignored) — rotate any secret that ever lands in a commit.
+### License
+
+This project is licensed under the **[MIT License](LICENSE)**.
+
+---
+
+<p align="center"><sub>made with ⏳ by <a href="https://github.com/punkyard">punkyard</a></sub></p>
